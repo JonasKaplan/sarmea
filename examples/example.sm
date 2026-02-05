@@ -1,0 +1,10 @@
+(let fib_impl (l (x y n)
+    (if (= n 0)
+        x
+        (fib_impl y (+ x y) (- n 1))
+    )
+))
+
+(let fib (l n (fib_impl 0 1 n)))
+
+(! (fib (>int (cli_args 1))))
