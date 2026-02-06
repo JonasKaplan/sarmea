@@ -1,17 +1,8 @@
 use std::io::Read;
 
-use crate::structure::NumericLiteral;
+use crate::language_structures::tokens::SarmeaToken;
 
 use super::stream_reader::StreamReader;
-
-#[derive(Debug, PartialEq)]
-pub enum SarmeaToken {
-    LeftParen,
-    RightParen,
-    Identifier(String),
-    StringLiteral(String),
-    NumericLiteral(NumericLiteral),
-}
 
 #[derive(Debug)]
 pub enum SarmeaLexingError {
@@ -32,15 +23,6 @@ fn lex_string_literal<R: Read>(reader: &mut StreamReader<R>) -> Result<String, S
         _ = reader.consume_count(1);
     }
     return Ok(result);
-}
-
-fn lex_numeric_literal(from: String) -> Result<NumericLiteral, SarmeaLexingError> {
-    if let Ok(integer) = from.parse::<i64>() {
-        return Ok(NumericLiteral::Integer(integer));
-    } else if let Ok(floating) = from.parse::<f64>() {
-        return Ok(NumericLiteral::Float(floating));
-    }
-    return Err(SarmeaLexingError::InvalidNumber);
 }
 
 pub fn lex<R: Read>(source: R) -> Result<Vec<SarmeaToken>, SarmeaLexingError> {
@@ -74,8 +56,8 @@ pub fn lex<R: Read>(source: R) -> Result<Vec<SarmeaToken>, SarmeaLexingError> {
         }
         if (finish_identifier || reader.peek().is_none()) && !current_item.is_empty() {
             if current_item.chars().all(|c| (c.is_ascii_digit() || (c == '-') || (c == '.'))) &&
-               current_item.chars().find(|c| c.is_ascii_digit()).is_some() {
-                tokens.push(SarmeaToken::NumericLiteral(lex_numeric_literal(current_item)?));
+               current_item.chars().any(|c| c.is_ascii_digit()) {
+                tokens.push(SarmeaToken::NumericLiteral(current_item));
             } else {
                 tokens.push(SarmeaToken::Identifier(current_item));
             }

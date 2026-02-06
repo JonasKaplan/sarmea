@@ -1,14 +1,14 @@
-use std::io::{Bytes, Read};
+use std::io::{BufReader, Bytes, Read};
 
 pub struct StreamReader<R: Read> {
-    source: Bytes<R>,
+    source: Bytes<BufReader<R>>,
     buffer: Option<char>,
 }
 
 impl<R: Read> StreamReader<R> {
     pub fn new(source: R) -> StreamReader<R> {
         return StreamReader {
-            source: source.bytes(),
+            source: BufReader::new(source).bytes(),
             buffer: None,
         };
     }
@@ -30,10 +30,6 @@ impl<R: Read> StreamReader<R> {
         return unsafe { std::str::from_utf8_unchecked(&buf[0..=last]).chars().nth(0) };
     }
 
-    pub fn advance(&mut self) -> () {
-        _ = self.next();
-    }
-
     pub fn peek(&mut self) -> Option<char> {
         if self.buffer.is_none() {
             self.buffer = self.next();
@@ -43,23 +39,9 @@ impl<R: Read> StreamReader<R> {
 
     pub fn consume_count(&mut self, count: u32) -> Result<String, String> {
         let mut result = String::new();
-        for _ in [0..count] {
+        for _ in 0..count {
             result.push(self.next().ok_or(result.clone())?);
         }
         return Ok(result);
-    }
-
-    pub fn consume_while<F: Fn(char) -> bool>(&mut self, predicate: F) -> String {
-        let mut result = String::new();
-        loop {
-            match self.peek() {
-                Some(c) if predicate(c) => {
-                    result.push(c);
-                    self.advance();
-                },
-                _ => break,
-            }
-        }
-        return result;
     }
 }

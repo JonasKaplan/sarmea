@@ -1,6 +1,8 @@
 #![allow(dead_code)]
+#![allow(clippy::needless_return)]
+#![allow(clippy::unused_unit)]
 
-mod structure;
+mod language_structures;
 mod parser;
 mod interpreter;
 
@@ -9,10 +11,10 @@ use interpreter::interpret;
 
 use std::fs;
 
-fn main() {
+fn main() -> () {
     let parsed = parse(fs::File::open("").unwrap()).unwrap();
     let results = interpret(parsed);
-    if !results.is_ok() {
+    if results.is_err() {
         println!("{:?}", results);
     }
 }

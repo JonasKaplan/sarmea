@@ -3,9 +3,7 @@ mod scope_table;
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{interpreter::scope_table::ScopeTable, structure::{Expression, NumericLiteral}};
-
-type BuiltInFunction = fn(&[Value]) -> Result<Value, SarmeaRuntimeError>;
+use crate::{interpreter::scope_table::ScopeTable, language_structures::{expressions::{Expression, NumericLiteral}, values::{SarmeaFunction, UserFunction, Value}}};
 
 #[derive(Debug)]
 pub enum SarmeaRuntimeError {
@@ -14,27 +12,6 @@ pub enum SarmeaRuntimeError {
     FirstExpressionNotIdentifier,
     IdentifierNotFound,
     EmptyExpressionList,
-}
-
-#[derive(Debug, Clone)]
-pub enum Value {
-    Boolean(bool),
-    Integer(i64),
-    Floating(f64),
-    String(String),
-    Function(SarmeaFunction),
-}
-
-#[derive(Debug, Clone)]
-pub enum SarmeaFunction {
-    BuiltIn(BuiltInFunction),
-    User(UserFunction),
-}
-
-#[derive(Debug, Clone)]
-pub struct UserFunction {
-    top: Rc<Expression>,
-    scope: Vec<String>,
 }
 
 fn evaluate_expression_list(list: &[Rc<Expression>], table: &mut ScopeTable) -> Result<Value, SarmeaRuntimeError> {
@@ -78,10 +55,10 @@ fn evaluate_expression_list(list: &[Rc<Expression>], table: &mut ScopeTable) -> 
         }
         if let Expression::Identifier(name) = &*list[1] {
             return Ok(Value::Function(SarmeaFunction::User(UserFunction {
-                top: list[2].clone(),
+                head: list[2].clone(),
                 scope: vec![name.clone()],
             })));
-        } else if let Expression::ExpressionList(names) = &*list[1] {
+        } else if let Expression::List(names) = &*list[1] {
             let mut parameters: Vec<String> = Vec::new();
             for name in names {
                 if let Expression::Identifier(identifier) = &**name {
@@ -89,7 +66,7 @@ fn evaluate_expression_list(list: &[Rc<Expression>], table: &mut ScopeTable) -> 
                 }
             }
             return Ok(Value::Function(SarmeaFunction::User(UserFunction {
-                top: list[2].clone(),
+                head: list[2].clone(),
                 scope: parameters,
             })));
         } else {
@@ -119,10 +96,10 @@ fn evaluate_expression_list(list: &[Rc<Expression>], table: &mut ScopeTable) -> 
                     return Err(SarmeaRuntimeError::WrongArgumentCount);
                 }
                 table.push_scope();
-                for i in 0..user_function.scope.len() {
-                    table.add(user_function.scope[i].clone(), arguments[i].clone());
+                for (argument, value) in user_function.scope.iter().zip(arguments.iter()) {
+                    table.add(argument.clone(), value.clone());
                 }
-                let ret_value: Value = evaluate(user_function.top.clone(), table)?;
+                let ret_value: Value = evaluate(user_function.head.clone(), table)?;
                 table.pop_scope();
                 return Ok(ret_value);
             }
@@ -138,15 +115,15 @@ fn evaluate(expression: Rc<Expression>, table: &mut ScopeTable) -> Result<Value,
     let result: Result<Value, SarmeaRuntimeError>;
     match &*expression {
         Expression::NumericLiteral(NumericLiteral::Integer(i)) => result = Ok(Value::Integer(*i)),
-        Expression::NumericLiteral(NumericLiteral::Float(f)) => result = Ok(Value::Floating(*f)),
+        Expression::NumericLiteral(NumericLiteral::Floating(f)) => result = Ok(Value::Floating(*f)),
         Expression::StringLiteral(s) => result = Ok(Value::String(s.clone())),
         Expression::Identifier(identifier) => {
-            let value: RefCell<Value> = table.retrieve(&identifier).ok_or(SarmeaRuntimeError::IdentifierNotFound)?;
+            let value: RefCell<Value> = table.retrieve(identifier).ok_or(SarmeaRuntimeError::IdentifierNotFound)?;
             result = Ok(value.borrow().clone());
         },
-        Expression::ExpressionList(list) => {
+        Expression::List(list) => {
             table.push_scope();
-            result = evaluate_expression_list(&list, table);
+            result = evaluate_expression_list(list, table);
             table.pop_scope();
         },
     }
