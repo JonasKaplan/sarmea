@@ -1,0 +1,58 @@
+// I swear this will work someday
+
+(
+    type Token (
+        enum (
+            (Left)
+            (Right)
+            (Plus)
+            (Minus)
+            (Print)
+            (Input)
+            (LBracket)
+            (RBracket)
+        )
+    )
+)
+
+(
+    impl Token (
+        (
+            (func char Token) new (c) (
+                match c (
+                    ('<' Token\Left)
+                    ('>' Token\Right)
+                    ('+' Token\Plus)
+                    ('-' Token\Minus)
+                    ('.' Token\Print)
+                    (',' Token\Input)
+                    ('(' Token\LBracket)
+                    (')' Token\RBracket)
+                )
+            )
+        )
+    )
+)
+
+(
+    type Program (
+        struct (
+            ((StaticArray Token) tokens)
+            ((StaticArray u8) data)
+            ((-> Token) token)
+            ((-> u8) datum)
+        )
+    )
+)
+
+(
+    impl Program (
+        (
+            (func String Program) new (source) (
+                comptime (
+
+                )
+            )
+        )
+    )
+)

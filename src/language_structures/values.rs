@@ -17,7 +17,7 @@ pub enum SarmeaFunction {
     User(UserFunction),
 }
 
-pub type BuiltInFunction = fn(&[Value]) -> Result<Value, crate::interpreter::SarmeaRuntimeError>;
+pub type BuiltInFunction = fn(&[Value]) -> Result<Value, crate::interpreter1::SarmeaRuntimeError>;
 
 #[derive(Debug, Clone)]
 pub struct UserFunction {

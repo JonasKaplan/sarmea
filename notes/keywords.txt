@@ -1,0 +1,21 @@
+Keywords
+
+l
+if
+all
+
+namespace
+struct
+enum
+fn
+->
+
+(struct StaticI32Array (
+    (u64 count)
+    ((-> i32) data)
+))
+
+(namespace StaticI32Array (
+    ((fn u64 StaticI32Array) new (c) (StaticI32Array c ((alloc i32) c)))
+    ((fn StaticI32Array Void) del (arr) (dealloc arr.data))
+))

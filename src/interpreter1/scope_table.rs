@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::HashMap};
 
-use crate::interpreter::Value;
+use crate::interpreter1::Value;
 
 pub struct ScopeTable {
     scopes: Vec<HashMap<String, RefCell<Value>>>,

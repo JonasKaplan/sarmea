@@ -1,4 +1,3 @@
-mod stream_reader;
 mod lexer;
 
 use std::{io::Read, rc::Rc};

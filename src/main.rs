@@ -4,10 +4,10 @@
 
 mod language_structures;
 mod parser;
-mod interpreter;
+mod interpreter1;
 
 use parser::parse;
-use interpreter::interpret;
+use interpreter1::interpret;
 
 use std::fs;
 

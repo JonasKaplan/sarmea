@@ -3,7 +3,7 @@ mod scope_table;
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{interpreter::scope_table::ScopeTable, language_structures::{expressions::{Expression, NumericLiteral}, values::{SarmeaFunction, UserFunction, Value}}};
+use crate::{interpreter1::scope_table::ScopeTable, language_structures::{expressions::{Expression, NumericLiteral}, values::{SarmeaFunction, UserFunction, Value}}};
 
 #[derive(Debug)]
 pub enum SarmeaRuntimeError {
@@ -134,7 +134,7 @@ pub fn interpret(expressions: Vec<Rc<Expression>>) -> Result<Vec<Value>, SarmeaR
     let mut scope_table = ScopeTable::new();
     scope_table.push_scope();
 
-    use crate::interpreter::functions::*;
+    use crate::interpreter1::functions::*;
     scope_table.add("+".to_string(), Value::Function(SarmeaFunction::BuiltIn(add)));
     scope_table.add("-".to_string(), Value::Function(SarmeaFunction::BuiltIn(subtract)));
     scope_table.add("*".to_string(), Value::Function(SarmeaFunction::BuiltIn(multiply)));

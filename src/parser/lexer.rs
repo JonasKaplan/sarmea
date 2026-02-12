@@ -1,70 +1,98 @@
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 
 use crate::language_structures::tokens::SarmeaToken;
-
-use super::stream_reader::StreamReader;
 
 #[derive(Debug)]
 pub enum SarmeaLexingError {
     InvalidString,
     InvalidNumber,
+    InvalidAscii,
+    UnexpectedEOF,
 }
 
-fn lex_string_literal<R: Read>(reader: &mut StreamReader<R>) -> Result<String, SarmeaLexingError> {
+enum ReadResult {
+    EOF,
+    Ok(char),
+    Err(SarmeaLexingError),
+}
+
+impl ReadResult {
+    fn into_result(self) -> Result<char, SarmeaLexingError> {
+        return match self {
+            Self::EOF => Err(SarmeaLexingError::UnexpectedEOF),
+            Self::Err(e) => Err(e),
+            Self::Ok(c) => Ok(c),
+        }
+    }
+}
+
+fn read_char<R: Read>(reader: &mut BufReader<R>) -> ReadResult {
+    let mut buf: [u8; 1] = [0];
+    match reader.read_exact(&mut buf) {
+        Ok(_) => match char::from_u32(buf[0] as u32) {
+            Some(c) => return ReadResult::Ok(c),
+            None => return ReadResult::Err(SarmeaLexingError::InvalidAscii)
+        },
+        Err(_) => return ReadResult::EOF,
+    }
+    
+}
+
+fn identify_token(token: &String) -> SarmeaToken {
+    if  token.chars().all(|c| (c.is_ascii_digit() || (c == '-') || (c == '.'))) &&
+        token.chars().any(|c| c.is_ascii_digit()) {
+        return SarmeaToken::NumericLiteral(token.clone());
+    } else {
+        return SarmeaToken::Identifier(token.clone());
+    }
+}
+
+fn lex_string_literal<R: Read>(reader: &mut BufReader<R>) -> Result<String, SarmeaLexingError> {
     let mut result = String::new();
-    _ = reader.consume_count(1);
+    _ = reader.consume(1);
     let mut prev_char: char = '"';
-    let mut curr_char: char = reader.peek().ok_or(SarmeaLexingError::InvalidString)?;
-    _ = reader.consume_count(1);
+    let mut curr_char: char = read_char(reader).into_result()?;
+    _ = reader.consume(1);
     while !((curr_char == '"') && (prev_char != '\\')) {
         result.push(curr_char);
         prev_char = curr_char;
-        curr_char = reader.peek().ok_or(SarmeaLexingError::InvalidString)?;
-        _ = reader.consume_count(1);
+        curr_char = read_char(reader).into_result()?;
     }
     return Ok(result);
 }
 
 pub fn lex<R: Read>(source: R) -> Result<Vec<SarmeaToken>, SarmeaLexingError> {
-    let mut reader = StreamReader::new(source);
+    let mut reader = BufReader::new(source);
     let mut tokens: Vec<SarmeaToken> = Vec::new();
     let mut current_item: String = String::new();
+    let mut current_char: ReadResult;
     loop {
-        let mut finish_identifier = true;
-        let mut new_token: Option<SarmeaToken> = None;
-        match reader.peek() {
-            Some('(') => {
-                new_token = Some(SarmeaToken::LeftParen);
-                _ = reader.consume_count(1);
+        current_char = read_char(&mut reader);
+        match current_char {
+            ReadResult::Ok('(') => {
+                if !current_item.is_empty() {
+                    tokens.push(identify_token(&current_item));
+                    current_item.clear();
+                }
+                tokens.push(SarmeaToken::LeftParen);
             },
-            Some(')') => {
-                new_token = Some(SarmeaToken::RightParen);
-                _ = reader.consume_count(1);
-            }
-            Some('"') => {
-                new_token = Some(SarmeaToken::StringLiteral(lex_string_literal(&mut reader)?));
-            }
-            Some(c) if c.is_whitespace() => {
-                _ = reader.consume_count(1);
+            ReadResult::Ok(')') => {
+                if !current_item.is_empty() {
+                    tokens.push(identify_token(&current_item));
+                    current_item.clear();
+                }
+                tokens.push(SarmeaToken::RightParen);
             },
-            Some(c) => {
-                finish_identifier = false;
-                current_item.push(c);
-                _ = reader.consume_count(1);
-            }
-            None => break,
-        }
-        if (finish_identifier || reader.peek().is_none()) && !current_item.is_empty() {
-            if current_item.chars().all(|c| (c.is_ascii_digit() || (c == '-') || (c == '.'))) &&
-               current_item.chars().any(|c| c.is_ascii_digit()) {
-                tokens.push(SarmeaToken::NumericLiteral(current_item));
-            } else {
-                tokens.push(SarmeaToken::Identifier(current_item));
-            }
-            current_item = String::new();
-        }
-        if let Some(token) = new_token {
-            tokens.push(token);
+            ReadResult::Ok('"') => tokens.push(SarmeaToken::StringLiteral(lex_string_literal(&mut reader)?)),
+            ReadResult::Ok(c) if !c.is_whitespace() => current_item.push(c),
+            ReadResult::Ok(_whitespace) => {
+                if !current_item.is_empty() {
+                    tokens.push(identify_token(&current_item));
+                    current_item.clear();
+                }
+            },
+            ReadResult::Err(e) => return Err(e),
+            ReadResult::EOF => break,
         }
     }
     return Ok(tokens);
